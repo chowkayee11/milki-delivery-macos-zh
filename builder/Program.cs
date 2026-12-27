@@ -104,5 +104,36 @@ foreach (var file in new[] { "Assembly-CSharp.dll", "Unity.TextMeshPro.dll" })
     }
     if (count != (file == "Assembly-CSharp.dll" ? 1 : 13))
         throw new InvalidOperationException($"Unexpected hook count {count}: {file}");
+    if (file == "Assembly-CSharp.dll")
+    {
+        using var helper = ModuleDefinition.ReadModule(args[3]);
+        var questType = helper.GetType("MilkiQuestText");
+        var resolve = questType.Methods.Single(m => m.Name == "Resolve");
+        var body = resolve.Body;
+        helper.Types.Remove(questType);
+        mac.Types.Add(questType);
+        resolve.ReturnType = mac.TypeSystem.String;
+        resolve.Parameters[0].ParameterType = mac.TypeSystem.String;
+        foreach (var local in body.Variables)
+            local.VariableType = mac.ImportReference(local.VariableType);
+        foreach (var instruction in body.Instructions)
+            if (instruction.Operand is MethodReference called)
+                instruction.Operand = mac.ImportReference(called.DeclaringType.Name == "MilkiChinese" ? translate : called);
+
+        foreach (var (className, methodName, inputName) in new[]
+        {
+            ("QuestObjectiveDisplay", "Refresh", "Text"),
+            ("QuestsBookPanel", "RefreshSelected", "GetHint")
+        })
+        {
+            var method = mac.GetType(className).Methods.Single(m => m.Name == methodName);
+            var setter = method.Body.Instructions.Single(i =>
+                i.Operand is MethodReference call && call.Name == "set_text" &&
+                (i.Previous.Operand is MethodReference producer && producer.Name == inputName ||
+                 i.Previous.Operand is FieldReference field && field.Name == inputName));
+            var il = method.Body.GetILProcessor();
+            il.InsertBefore(setter, il.Create(OpCodes.Call, resolve));
+        }
+    }
     mac.Write(Path.Combine(output, file));
 }
