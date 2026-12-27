@@ -1,6 +1,6 @@
 # 《哞琪牛奶屋》Mac 简体中文补丁
 
-[**点这里下载补丁 ZIP（小赖字体 SC 版）**](https://github.com/chowkayee11/milki-delivery-macos-zh/releases/download/v1.0.4-xiaolai-sc/Milki-Delivery-macOS-XiaolaiSC.zip)
+[**点这里下载补丁 ZIP **](https://github.com/chowkayee11/milki-delivery-macos-zh/releases/download/v1.0.4-xiaolai-sc/Milki-Delivery-macOS-XiaolaiSC.zip)
 
 适用于 Steam 上的 Mac 正式版 **1.0.4（Build 27170940）**。已经在 Steam 正常安装过游戏的话，按下面几步就能装补丁。通过 Release 下载要选 **Milki-Delivery-macOS-XiaolaiSC.zip**。
 
