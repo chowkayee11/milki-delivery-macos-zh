@@ -4,6 +4,16 @@ using System.Text.RegularExpressions;
 
 public static class MilkiQuestText
 {
+    public static string ResolveChoice(string text)
+    {
+        if (text == null || !text.Contains(@"\n"))
+            return MilkiChinese.Translate(text);
+
+        var normalized = text.Replace(@"\n", "\n");
+        var translated = MilkiChinese.Translate(normalized);
+        return translated == normalized ? text : translated;
+    }
+
     public static string Resolve(string text)
     {
         if (string.IsNullOrWhiteSpace(text))

@@ -108,10 +108,12 @@ foreach (var file in new[] { "Assembly-CSharp.dll", "Unity.TextMeshPro.dll" })
     {
         using var helper = ModuleDefinition.ReadModule(args[3]);
         var questType = helper.GetType("MilkiQuestText");
-        var resolve = questType.Methods.Single(m => m.Name == "Resolve");
-        var body = resolve.Body;
+        var bodies = questType.Methods.ToDictionary(method => method.Name, method => method.Body);
         helper.Types.Remove(questType);
         mac.Types.Add(questType);
+        foreach (var resolve in questType.Methods)
+        {
+        var body = bodies[resolve.Name];
         resolve.ReturnType = mac.TypeSystem.String;
         resolve.Parameters[0].ParameterType = mac.TypeSystem.String;
         foreach (var local in body.Variables)
@@ -120,10 +122,12 @@ foreach (var file in new[] { "Assembly-CSharp.dll", "Unity.TextMeshPro.dll" })
             if (instruction.Operand is MethodReference called)
                 instruction.Operand = mac.ImportReference(called.DeclaringType.Name == "MilkiChinese" ? translate : called);
 
+        }
         foreach (var (className, methodName, inputName) in new[]
         {
             ("QuestObjectiveDisplay", "Refresh", "Text"),
-            ("QuestsBookPanel", "RefreshSelected", "GetHint")
+            ("QuestsBookPanel", "RefreshSelected", "GetHint"),
+            ("InteractionChoiceButton", "Refresh", "ContentText")
         })
         {
             var method = mac.GetType(className).Methods.Single(m => m.Name == methodName);
@@ -132,7 +136,8 @@ foreach (var file in new[] { "Assembly-CSharp.dll", "Unity.TextMeshPro.dll" })
                 (i.Previous.Operand is MethodReference producer && producer.Name == inputName ||
                  i.Previous.Operand is FieldReference field && field.Name == inputName));
             var il = method.Body.GetILProcessor();
-            il.InsertBefore(setter, il.Create(OpCodes.Call, resolve));
+            il.InsertBefore(setter, il.Create(OpCodes.Call, questType.Methods.Single(m =>
+                m.Name == (className == "InteractionChoiceButton" ? "ResolveChoice" : "Resolve"))));
         }
     }
     mac.Write(Path.Combine(output, file));
